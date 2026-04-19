@@ -1,0 +1,330 @@
+\begin{filecontents*}{iclr2025_conference.sty}
+\NeedsTeXFormat{LaTeX2e}
+\ProvidesPackage{iclr2025_conference}[2025/01/01 Simplified ICLR 2025 style]
+\RequirePackage[letterpaper,left=1.5in,right=1.5in,top=1in,bottom=1in]{geometry}
+\RequirePackage{fancyhdr}
+\RequirePackage{natbib}
+\RequirePackage{titlesec}
+\RequirePackage{xcolor}
+\RequirePackage{url}
+\setcitestyle{authoryear,round,citesep={;},aysep={,},yysep={;}}
+\newif\ificlrfinal
+\iclrfinalfalse
+\newcommand{\iclrfinalcopy}{\iclrfinaltrue}
+\pagestyle{fancy}
+\fancyhf{}
+\cfoot{\thepage}
+\lhead{}
+\renewcommand{\headrulewidth}{0pt}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{0.5pc}
+\titleformat{\section}{\large\scshape\raggedright}{\thesection}{0.5em}{}
+\titleformat{\subsection}{\normalsize\scshape\raggedright}{\thesubsection}{0.5em}{}
+\titleformat{\subsubsection}{\normalsize\scshape\raggedright}{\thesubsubsection}{0.5em}{}
+\titlespacing*{\section}{0pt}{1.2ex plus .2ex minus .2ex}{0.8ex}
+\titlespacing*{\subsection}{0pt}{1.0ex plus .2ex minus .2ex}{0.6ex}
+\titlespacing*{\subsubsection}{0pt}{0.8ex plus .2ex minus .2ex}{0.4ex}
+\def\And{\end{tabular}\hfil\linebreak[0]\hfil\begin{tabular}[t]{c}}
+\def\AND{\end{tabular}\hfil\linebreak[4]\hfil\begin{tabular}[t]{c}}
+\renewcommand{\maketitle}{
+  \begin{center}
+    \vspace*{0.15in}
+    {\LARGE\scshape \@title \par}
+    \vspace{0.2in}
+    \begin{tabular}[t]{c}\bfseries \@author \end{tabular}\par
+    \vspace{0.15in}
+  \end{center}
+}
+\renewenvironment{abstract}{\vspace{0.05in}\centerline{\large\scshape Abstract}\vspace{0.5ex}\begin{quote}\small}{\end{quote}\vspace{1ex}}
+\end{filecontents*}
+
+\documentclass{article}
+\usepackage{iclr2025_conference,times}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{hyperref}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{amsmath}
+\usepackage{multirow}
+\usepackage{array}
+\usepackage{tabularx}
+
+\iclrfinalcopy
+
+\setlength{\textfloatsep}{10pt plus 2pt minus 2pt}
+\setlength{\floatsep}{8pt plus 2pt minus 2pt}
+\setlength{\intextsep}{8pt plus 2pt minus 2pt}
+\setlength{\abovecaptionskip}{4pt}
+\setlength{\belowcaptionskip}{0pt}
+
+\title{Identifying Critical Migration Corridors Through Network Analysis\\
+\large Final Project Report}
+
+\author{
+\begin{tabular}{c@{\hspace{0.55in}}c}
+\textbf{Supriya Malla} & \textbf{Simo Berrada Rekhami} \\
+CentraleSup\'elec & CentraleSup\'elec
+\end{tabular}
+}
+
+\begin{document}
+
+\maketitle
+
+\begin{abstract}
+This project studies white stork migration from a network-analysis perspective, with the goal of identifying the locations and corridors that are most important for large-scale movement connectivity. We use the LifeTrack White Stork GPS dataset, which contains observations for 92 birds collected between 2013 and 2023. After cleaning and downsampling the trajectories, the movement data are converted into a directed weighted graph in which spatial locations are represented by 1-degree latitude-longitude bins and movements between bins by weighted directed edges.
+
+The resulting migration network is then analyzed using node- and edge-level centrality measures together with a robustness analysis based on node removal. The migration system is not uniformly connected. Instead, a limited set of locations emerges as important hubs and bottlenecks, while edge-based analysis highlights important corridor chains along the main western migration route. The robustness experiments also show that targeted removal of important nodes damages the network much more strongly than random removal, indicating that migration connectivity depends disproportionately on a relatively small number of key locations. A seasonal comparison further shows that northbound and southbound migration are not structurally identical, with the southbound network appearing broader and more spatially dispersed.
+
+The project shows that network analysis provides a useful and interpretable way to study migration data and to reveal large-scale connectivity patterns that are difficult to summarize directly from raw GPS trajectories.
+\end{abstract}
+
+\section{Introduction and Motivation}
+
+Animal migration is one of the most important large-scale movement processes in ecology. Many species travel long distances between breeding, feeding, and wintering areas, often relying on recurring stopover sites and route segments along the way. Because these movements connect distant regions, migration is not only about where animals go, but also about how different locations function together as part of a larger system. This is why migration connectivity matters: if a small number of key places or route segments are disrupted, the effects can extend well beyond a single local site.
+
+Recent animal tracking datasets make it possible to observe migration at a much finer scale than before, but they also create a practical challenge. Raw GPS trajectories contain very large numbers of points, repeated fixes, and individual movement paths that are difficult to summarize directly. Looking only at trajectories on a map can give a useful visual impression, but it does not provide a compact way to summarize connectivity or identify which parts of the migration system are most important.
+
+Graph and network analysis offer a natural framework for this problem. In a migration setting, locations can be treated as nodes and movements between them as edges. This representation makes it possible to shift from individual movement paths to a system-level view of connectivity. Once migration is written as a graph, we can study which nodes behave like hubs, which nodes or edges act as bottlenecks, and which corridors play a central role in holding the network together. This is especially useful when the goal is not only to describe movement, but also to identify the parts of the migration system that matter most structurally.
+
+Identifying critical locations and corridors helps reveal where the migration network may be most sensitive. Some locations may accumulate a large amount of movement, while others may be less active but still play a bridge-like role between different parts of the route. In the same way, some corridors may be used repeatedly and may support connectivity across large geographic regions.
+
+This project focuses on the LifeTrack White Stork GPS dataset. White storks are a good species for this type of analysis because they perform long-distance seasonal migration over a broad geographic range, but their routes are still structured enough to form interpretable movement networks. The dataset includes repeated GPS fixes over many years, which makes it possible to build a large-scale migration graph and examine both overall structure and seasonal variation within the same species.
+
+Within this framework, the project studies several related questions: which locations function as important hubs, which nodes and corridors act as bottlenecks, how robust the migration graph is under node removal, and whether northbound and southbound migration emphasize different parts of the route. The main goal is to model white stork migration as a network of locations and movements and to identify the locations and corridors that matter most for large-scale connectivity.
+
+\section{Related Work}
+
+Animal migration has long been studied through trajectory data, especially with the growth of GPS tracking and large movement databases such as Movebank. In movement ecology, these data are often used to study route choice, stopover behavior, timing, habitat use, and seasonal variation at the level of individuals or populations. This trajectory-based perspective is very informative, but it can be difficult to summarize when the goal is to understand large-scale connectivity across many repeated movements.
+
+For this reason, graph and network analysis has become increasingly relevant in the study of migration and landscape connectivity. In this type of work, locations are represented as nodes and movements or connections between them as edges, which makes it possible to study the broader structure of movement systems. Earlier work in ecological and landscape connectivity has shown that graph-based models are useful for identifying important locations, bridges, and vulnerabilities in spatial systems \citep{urban2001, minor2008}. More recent work in movement ecology has also emphasized network-based tools as a way to describe connectivity from tracking data and to identify structurally important locations in animal movement systems \citep{jacoby2016}.
+
+This idea is also relevant to migratory birds. Previous studies have used white stork tracking data and other Movebank-style datasets to analyze large-scale migration patterns, and some of this work has already moved toward network-style representations. Many of these approaches rely on stopover detection, clustering of trajectory points into biologically meaningful sites, or more specialized movement-network models. These methods can provide richer ecological detail, but they also introduce extra modeling choices that are not always necessary for a first structural analysis.
+
+The present project takes a simpler and more transparent approach. Instead of using a complex site-detection pipeline, it constructs the migration graph directly from cleaned GPS trajectories using fixed 1-degree spatial bins. The resulting network is directed and weighted, and it is analyzed with standard network measures including degree-based importance, PageRank, node and edge betweenness, and robustness under node removal. The project also adds a simple seasonal comparison between northbound and southbound migration within the same species.
+
+This approach is not intended to replace more detailed ecological modeling. Rather, it is complementary to it. The main contribution of the project is to show that even a relatively simple graph-construction pipeline can reveal meaningful hubs, bottlenecks, corridor structure, and seasonal differences in migration connectivity. In this sense, the project builds on prior work in movement ecology and ecological networks while placing more emphasis on simplicity, reproducibility, and interpretability.
+
+\section{Problem Definition}
+
+Let $G = (V, E)$ denote the migration graph constructed from the cleaned white stork trajectories. In this graph, each node corresponds to a spatial location defined by a 1-degree latitude-longitude bin. More precisely, a GPS observation with latitude and longitude coordinates is assigned to a spatial cell $(\text{lat\_bin}, \text{lon\_bin})$, and each unique cell becomes a node in the graph. The node set $V$ therefore represents the collection of distinct spatial bins visited by the tracked birds during the observation period.
+
+The edge set $E$ represents movements between these spatial locations. For each bird, the cleaned GPS observations are sorted in chronological order, and consecutive observations are compared after spatial binning. If two consecutive observations of the same bird fall into different bins, a directed edge is created from the first node to the second. In this way, each directed edge represents an observed movement from one spatial region to another by the same individual. The graph is weighted, and the weight of an edge records how many times that transition was observed across all birds and times in the dataset. Self-transitions, that is, consecutive observations that remain in the same spatial bin, are removed because they do not represent movement between distinct locations.
+
+Under this formulation, the migration system is modeled as a directed weighted graph whose structure captures both connectivity and movement intensity. The direction of edges is important because migration has an inherent orientation, and the use of weights allows the graph to distinguish frequently used transitions from rare ones. The resulting graph is not intended to predict future bird positions. Instead, the goal of the project is to analyze the large-scale structure of migration connectivity and identify which parts of the network appear most important.
+
+The project focuses on four related structural questions. First, it studies hubs, meaning nodes that concentrate a large amount of movement. Second, it studies bottlenecks, meaning nodes that play an important bridging role between otherwise weakly connected parts of the graph. Third, it studies corridors, meaning edges or chains of edges that support important movement pathways through the network. Fourth, it evaluates robustness under node removal in order to test how strongly the migration structure depends on a limited set of key locations.
+
+Different graph measures are used to study these aspects of importance. Weighted degree and PageRank are used primarily to identify hubs, since they highlight nodes that receive or send substantial movement and nodes that are connected to other important nodes. Betweenness centrality is used to identify bottlenecks at the node level, because it captures how often a node lies on shortest paths between other nodes. Edge betweenness plays the same role at the corridor level, identifying transitions that are especially important for maintaining connectivity between regions. In the robustness analysis, the effect of node removal is evaluated using the size of the largest weakly connected component and the number of weakly connected components. These quantities provide a direct measure of how fragmented the migration graph becomes after important nodes are removed.
+
+This formulation turns a large GPS trajectory dataset into a graph-mining problem in which locations, movements, and structural dependencies can be studied in a consistent way. By representing migration as a directed weighted graph, the project can use standard network-analysis tools to identify important hubs, bottlenecks, corridors, and points of structural vulnerability.
+
+\section{Methodology}
+
+\subsection{Dataset and Preprocessing}
+
+We use the LifeTrack White Stork GPS dataset as the basis for this project \citep{fiedler2024}. The dataset contains repeated GPS fixes for individually tracked white storks over multiple years, which makes it well suited for a migration-network analysis. White storks are a good species for this type of study because they follow long-distance seasonal routes and move across a wide geographic range, but at the same time their migration remains structured enough to be represented as movements between recurring locations. This makes it possible to study migration not only as a set of trajectories, but also as a connectivity system between spatial regions.
+
+In its original form, the dataset contains 13{,}392{,}931 GPS records from 92 birds, with timestamps ranging from 2013-06-24 to 2023-12-31. Because the data were collected over a long period and at relatively high temporal frequency, the raw file includes many repeated observations of the same bird in nearby locations. An initial inspection showed that missingness in the key fields needed for this project was low, which was a good starting point for building a reliable preprocessing pipeline.
+
+The cleaning process focused on keeping only the information necessary for movement analysis while removing clearly invalid observations. We retained the bird identifier, timestamp, latitude, longitude, and available outlier flags. Rows with missing coordinates or missing timestamps were removed, as well as records with coordinates equal to $(0,0)$, which are not meaningful for real bird movement. We also removed observations that were already flagged as outliers in the dataset. After this, the data were sorted by bird and timestamp, and exact duplicate records were dropped. These steps ensured that the remaining trajectories were temporally ordered, spatially valid, and free from obvious errors that could distort the later graph construction.
+
+A further challenge was that the raw GPS data were much denser than what was needed for a large-scale migration network. Consecutive fixes often captured small local movements or repeated positions within the same area, which would otherwise overemphasize local behavior and make the network unnecessarily noisy. For this reason, we downsampled the trajectories so that, for each bird, we kept at most one point every three hours. This preserves the broad migration paths while reducing oversampling and short-term positional jitter. After cleaning and downsampling, the final trajectory table contains 201{,}464 records from the same 92 birds.
+
+To support a small seasonal comparison within the same species, we also created two subsets from the cleaned data using a simple calendar-based rule. The northbound migration subset includes records from March and April, while the southbound migration subset includes records from September and October. This provides a practical approximation of the two main migration phases without introducing more complicated ecological assumptions. The northbound subset contains 25{,}900 rows from 25 birds, while the southbound subset contains 38{,}470 rows from 71 birds.
+
+The preprocessing pipeline was designed to preserve the large-scale migration structure of the dataset while reducing local noise, invalid observations, and oversampling. These steps were necessary before graph construction because a migration network built directly from the raw GPS stream would be dominated by dense local fixes rather than meaningful transitions between important migration locations.
+
+\subsection{Network Construction}
+
+After preprocessing, the cleaned GPS trajectories were converted into a directed weighted graph. This representation is useful for migration analysis because it turns a large collection of individual movement records into a network of locations and transitions. Instead of tracing each bird separately across thousands of GPS observations, the graph gives a compact view of how movement is structured across space and makes it possible to identify locations that concentrate movement, connect different regions, or support frequently used migration corridors.
+
+To build this network, we used a simple spatial discretization based on a 1-degree latitude-longitude grid. This choice was made to keep the construction process transparent and reproducible. More complex location definitions would have required additional clustering choices and parameter tuning, while the aim of this project was to create a clear first-pass migration network that could be interpreted easily. Under this approach, each cleaned GPS point was assigned to a spatial bin using its latitude and longitude, and each unique $(\text{lat\_bin}, \text{lon\_bin})$ pair was treated as a node in the graph.
+
+Directed edges were then created from consecutive observations of the same bird after sorting each trajectory by time. If a bird moved from one spatial bin to a different one between two consecutive retained GPS fixes, this was recorded as a directed transition from the previous node to the next node. When two consecutive points fell in the same bin, the transition was treated as a self-transition and removed. This was important because the goal was to model movement between locations rather than repeated occupancy of the same coarse spatial cell. Edge weights were defined as the total number of times a given transition was observed across all birds and times in the dataset.
+
+A directed weighted graph is appropriate here for two main reasons. First, migration has a natural direction: movement from one region to another is not necessarily equivalent in both directions, especially when comparing seasonal flows. Second, some transitions appear much more often than others, so including weights helps distinguish major migration corridors from occasional movements. This makes the graph a better summary of large-scale migration structure than an unweighted or undirected alternative.
+
+Using this construction, the full migration network contains 319 nodes and 852 directed edges. In total, 7{,}231 inter-bin transitions were used to build the graph, while 194{,}141 self-transitions were removed because they did not represent movement between distinct locations. The same procedure was also applied to the northbound and southbound seasonal subsets so that the two migration phases could be compared under a consistent definition of nodes and edges.
+
+This graph should be understood as a coarse first-pass representation of migration. Because the nodes are based on 1-degree spatial bins, nearby ecological sites or stopover areas may be merged into the same node. Even with this limitation, the representation is sufficient for the purpose of this project, since it captures large-scale movement structure and allows us to identify important migration hubs, bottlenecks, and frequently used corridors in a consistent and interpretable way.
+
+\begin{table}[t]
+\caption{Summary of the main data-processing and network-construction stages.}
+\label{tab:summary}
+\centering
+\small
+\begin{tabularx}{\linewidth}{p{1.45in}p{1.75in}X}
+\toprule
+Stage & Rows / Nodes / Edges & Notes \\
+\midrule
+Raw GPS data & 13{,}392{,}931 rows & 92 birds \\
+Cleaned 3h data & 201{,}464 rows & 92 birds after filtering and downsampling \\
+Full network & 319 nodes / 852 edges & 7{,}231 directed transitions \\
+Northbound network & 153 nodes / 337 edges & March--April subset \\
+Southbound network & 239 nodes / 487 edges & September--October subset \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\section{Evaluation}
+
+\subsection{Centrality Analysis}
+
+To identify the most important parts of the migration network, we computed several centrality measures at both the node and edge levels. For nodes, we used in-degree, out-degree, weighted in-degree, weighted out-degree, betweenness centrality, and PageRank. For edges, we computed edge betweenness centrality. Together, these measures provide different views of structural importance. Some of them capture how much traffic passes through a location, while others capture whether a location or corridor plays a key role in linking different parts of the migration system.
+
+In this setting, weighted degree measures how much movement is associated with a node when transition counts are taken into account. A node with high weighted in-degree receives many incoming movements, while a node with high weighted out-degree sends many outgoing movements. PageRank gives a broader notion of importance by assigning more value to nodes that are connected to other important nodes. Betweenness centrality captures how often a node lies on shortest paths between other nodes, so it is useful for identifying bridge-like locations that connect different parts of the migration route. Edge betweenness plays a similar role for corridors, highlighting transitions that are especially important for maintaining connectivity between regions. For betweenness and edge betweenness, we used $1/\text{weight}$ as the edge distance so that heavily used corridors behave like shorter and stronger paths in the shortest-path calculations.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=0.9\linewidth]{figures/migration_network_worldmap.png}
+\caption{Migration network over a light Europe--Africa map background. Node size is scaled by PageRank and edge thickness by transition strength. The inset shows a white stork from the study species.}
+\label{fig:migration_network_worldmap}
+\end{figure}
+
+The centrality rankings make it clear that high-traffic hubs and bottlenecks are not always the same thing. Some nodes are important because they are visited frequently or have many strong connections, while others are important because they connect otherwise distant or weakly linked parts of the network. In the full migration graph, representative important nodes include the cells around $(34,-6)$, $(47,8)$, $(41,0)$, and $(37,-6)$. These cells appeared repeatedly across different rankings, but not always for the same reason. For example, nodes such as $(34,-6)$ and $(47,8)$ were strongly highlighted by weighted degree and PageRank, suggesting that they function as heavily used hubs. In contrast, nodes such as $(37,-6)$ and $(41,0)$ were especially prominent in betweenness-based rankings, which indicates that they play a stronger bridging role within the migration structure.
+
+This distinction is important for interpreting the network. A highly visited node does not automatically act as a structural bottleneck, and a bottleneck does not need to be the most visited location. Weighted degree and PageRank mainly highlighted locations that accumulate substantial movement flow, whereas betweenness centrality highlighted locations that sit between major parts of the migration route. In other words, some nodes matter because many birds pass through them, while others matter because removing them would disrupt the connectivity of the route more strongly.
+
+At the edge level, edge betweenness centrality highlighted important corridor chains rather than isolated links. Many of the highest-ranked edges formed a narrow sequence of transitions along the western migration route through Spain, Morocco, and western Africa. This pattern matters because the migration network is not spread evenly across all possible movements. Instead, the strongest structural corridors are concentrated along a relatively constrained path, where a small number of transitions appear repeatedly as bridges between northern and southern parts of the network.
+
+These rankings indicate that the migration graph is organized around a limited set of important locations and corridors, rather than movement being distributed evenly across the entire route.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=0.70\textwidth]{figures/top_betweenness_nodes_map.png}
+\caption{Top 15 nodes by betweenness centrality, highlighted in red over the full network. These locations act as bridge points between different parts of the route.}
+\label{fig:top-betweenness-nodes}
+\end{figure}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=0.70\textwidth]{figures/top_edge_betweenness_corridors.png}
+\caption{Top 20 edges by edge betweenness centrality. The highest-ranked corridors form a narrow chain along the western migration route.}
+\label{fig:top-edge-betweenness}
+\end{figure}
+
+\subsection{Robustness Analysis}
+
+Robustness analysis is important in a migration network because it helps test how strongly the overall structure depends on a limited number of locations. In this project, the goal was not only to identify important hubs and bottlenecks, but also to examine what happens to the migration graph if such locations are lost. In ecological terms, this gives a simple way to ask whether the migration system is broadly resilient or whether it relies heavily on a relatively small set of structurally important sites.
+
+To evaluate this, we simulated three node-removal strategies on the full 1-degree migration network. The first strategy was random removal, which acts as a baseline and represents non-targeted failures. The second strategy removed nodes in decreasing order of betweenness centrality, which targets bridge-like locations that connect different parts of the graph. The third strategy removed nodes in decreasing order of PageRank, which targets highly influential hubs connected to other important nodes. In each case, nodes were removed incrementally from 0\% to 30\% of the network, in steps of 5\%. Because random removal can vary from one run to another, this strategy was repeated over 20 trials and the results were averaged.
+
+After each removal step, we measured four quantities: the size of the largest weakly connected component, the number of weakly connected components, the number of remaining nodes, and the number of remaining edges. Weakly connected components were used because the purpose of the experiment was to track overall fragmentation of the migration system. Even though the graph itself is directed, weak connectivity is a reasonable choice here because it captures whether locations remain structurally linked at all, regardless of direction, which is the most direct indicator of large-scale breakup.
+
+Random failures and targeted attacks behave quite differently in this graph. Under random removal, the network degraded gradually and still retained a relatively large connected core. At 30\% node removal, the largest weakly connected component still had an average size of 110.05. In contrast, the same quantity dropped to 58 when nodes were removed by highest betweenness centrality, and to only 37 when nodes were removed by highest PageRank. The number of connected components also increased much more sharply under targeted removal than under random failure, showing that the graph fragmented faster when structurally important nodes were removed first.
+
+These results suggest that the migration network is not uniformly resilient. If locations disappear at random, the system loses connectivity progressively but still retains a relatively large connected core. However, when the removed locations are chosen based on centrality, fragmentation happens much faster. In this graph, PageRank-based removal was the most damaging strategy, which indicates that highly influential hubs play an especially strong role in holding the migration structure together. Betweenness-based removal was also clearly more damaging than random removal, which supports the idea that bridge-like nodes are important for maintaining long-range connectivity.
+
+In the migration context, this means that some locations are disproportionately important compared with others. Losing only a small fraction of critical hubs or bottlenecks can break the network into many smaller pieces, making the route system less cohesive. This does not mean that all locations are equally important. Instead, the migration structure depends strongly on a limited set of key locations and the corridors that link them.
+
+This robustness analysis reinforces the centrality results. A relatively small number of locations supports a large share of the overall connectivity.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=0.63\textwidth]{figures/largest_component_vs_node_removal.png}
+\caption{Largest weakly connected component under random and targeted node removal. Targeted removal, especially by PageRank, damages the network much faster than random failure.}
+\label{fig:largest-component}
+\end{figure}
+
+\subsection{Seasonal Comparison}
+
+Comparing northbound and southbound migration separately is useful because the full migration network combines movements from different parts of the annual cycle into a single graph. While this gives a broad overview of connectivity, it can also hide seasonal differences in route structure and in the locations that become most important at different times of the year. To capture this variation without changing the species or dataset, we built two seasonal subnetworks from the same cleaned white stork trajectories.
+
+The split was based on a simple month rule. The northbound migration subset includes records from March and April, while the southbound migration subset includes records from September and October. This is only an approximation of migration phase, but it is easy to explain and avoids introducing more complicated ecological assumptions or bird-specific behavioral modeling. The purpose here is not to identify the exact start and end of migration for each individual, but rather to compare two broad movement phases under a consistent and transparent rule.
+
+The resulting subnetworks differ noticeably in size. The northbound network contains 153 nodes and 337 edges, while the southbound network contains 239 nodes and 487 edges. Southbound migration is broader and more spatially dispersed, with movement distributed across a larger set of locations and transitions. In contrast, the northbound network is slightly more concentrated, which is also consistent with the fact that its most visited cells account for a somewhat larger share of the total activity.
+
+Even so, the two seasonal graphs are not completely different. Some important hubs appear in both seasons, especially the cells around $(34,-6)$ and $(37,-6)$. These locations were repeatedly highlighted by weighted degree, PageRank, or betweenness-based measures, which points to a broader structural role along the western migration route. At the same time, the two phases also show clear differences in which locations become most influential. Northbound migration gave more importance to northern corridor cells such as $(47,8)$, while southbound migration gave more importance to southern and western cells such as $(41,0)$, $(41,1)$, and the group of cells around 15--16$^\circ$ latitude and $-15^\circ$ to $-13^\circ$ longitude.
+
+One pattern that stands out is that hubs overlap more than bottlenecks. In other words, some of the most active cells are shared across seasons, but the locations that act as bridges differ more strongly. In the northbound graph, the most important bottlenecks are concentrated around the middle of the route, especially in cells near $(34,-6)$, $(35,-6)$, $(36,-6)$, and $(37,-6)$. In the southbound graph, the bottlenecks extend farther south and west, with especially strong bridge-like roles around $(41,0)$, $(41,1)$, and the cells near 15--16$^\circ$ latitude and $-15^\circ$ to $-13^\circ$ longitude. This means that the two migration phases are not simply smaller or larger versions of the same graph. Instead, they emphasize somewhat different structural pathways and different points of vulnerability.
+
+The seasonal comparison adds an important layer to the analysis. Even within a single species, the migration network changes across phases of the annual cycle, and these differences affect which hubs and bottlenecks appear most important. This gives a richer and more realistic view of migration structure than a single aggregated graph alone.
+
+\begin{table}[t]
+\caption{Top hubs and bottlenecks in the northbound and southbound subnetworks.}
+\label{tab:seasonal-comparison}
+\centering
+\small
+\begin{tabular}{c p{1.0in} p{1.0in} p{1.1in} p{1.1in}}
+\toprule
+Rank & \shortstack[l]{Northbound\\hub} & \shortstack[l]{Southbound\\hub} & \shortstack[l]{Northbound\\bottleneck} & \shortstack[l]{Southbound\\bottleneck} \\
+\midrule
+1 & lat\_34\_lon\_-6 & lat\_37\_lon\_-6 & lat\_37\_lon\_-6 & lat\_41\_lon\_0 \\
+2 & lat\_35\_lon\_-6 & lat\_34\_lon\_-6 & lat\_34\_lon\_-6 & lat\_41\_lon\_1 \\
+3 & lat\_34\_lon\_-5 & lat\_41\_lon\_0 & lat\_35\_lon\_-6 & lat\_16\_lon\_-15 \\
+4 & lat\_39\_lon\_-5 & lat\_37\_lon\_-7 & lat\_36\_lon\_-6 & lat\_16\_lon\_-14 \\
+5 & lat\_40\_lon\_-5 & lat\_43\_lon\_3 & lat\_41\_lon\_-3 & lat\_15\_lon\_-16 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=0.68\textwidth]{figures/seasonal_network_comparison.png}
+\caption{Side-by-side comparison of the northbound and southbound networks. The southbound network is broader and more dispersed, and the two seasons differ in which nodes become most important.}
+\label{fig:seasonal-comparison}
+\end{figure}
+
+\section{Discussion and Limitations}
+
+The white stork migration network is far from uniformly connected. Some locations appear mainly as heavily used hubs, while others behave more like bridge-like bottlenecks that connect different parts of the migration system. This distinction matters because a node can be important either because many birds pass through it or because it helps hold the larger migration network together.
+
+The robustness analysis strengthens this interpretation. When nodes were removed at random, the network degraded gradually and still retained a relatively large connected core. In contrast, targeted removal based on betweenness or PageRank caused much faster fragmentation. This means that not all locations contribute equally to connectivity. Instead, some nodes are disproportionately important, and removing only a small number of them can break the network into many smaller pieces. From a migration perspective, a limited set of locations appears to play a particularly strong role in maintaining route continuity across large geographic regions.
+
+Northbound and southbound migration are also not structurally identical. While some important hubs appear in both phases, especially around cells such as $(34,-6)$ and $(37,-6)$, the broader organization of the two graphs is different. The southbound network is larger and more spatially dispersed, while the northbound network is somewhat more concentrated. The bottlenecks also differ more strongly than the hubs.
+
+At the same time, the project should be interpreted as providing a structural view of migration rather than a complete ecological explanation. The graph captures how movements are organized and which locations appear central within that structure, but structural importance does not automatically mean ecological importance. A location that is central in the graph may indeed be important for migration connectivity, but the network alone does not tell us everything about habitat quality, environmental pressures, energetic constraints, or species behavior. For that reason, the results should be read as identifying candidate critical locations and corridors from a connectivity perspective, not as making final ecological claims about conservation value.
+
+Several limitations should therefore be acknowledged clearly. First, the 1-degree spatial bins are quite coarse, so nearby stopover sites may be merged into the same node. This is acceptable for a first-pass large-scale analysis, but it reduces spatial precision. Second, the 3-hour downsampling removes some short-range movement detail, which means that local behavior is intentionally simplified in favor of broader migration structure. Third, the seasonal split between northbound and southbound migration is only an approximation based on calendar months, rather than a bird-level identification of migration phases. Fourth, the robustness analysis uses weakly connected components, which is appropriate for measuring fragmentation but does ignore edge direction in the connectivity measure itself. Finally, the graph aggregates many birds and many years into a single network, so it emphasizes overall structure rather than inter-individual or year-to-year variation.
+
+These simplifications were reasonable for a first-pass MLNS project because they kept the problem interpretable, reproducible, and manageable within the scope of the course. More detailed follow-up work could use finer spatial bins, data-driven clustering instead of a fixed grid, or bird-level seasonal segmentation. Even with these limitations, the project still provides a meaningful picture of migration connectivity in the white stork dataset.
+
+\section{Conclusion}
+
+The goal of this project was to study white stork migration as a connectivity problem and to identify the locations and corridors that are most important in the overall movement system. To do this, the GPS trajectories were transformed into a directed weighted graph in which spatial bins were treated as nodes and observed movements between them as edges.
+
+This graph-based approach proved useful for identifying important hubs, bottlenecks, and corridors in the migration system. Centrality measures highlighted a limited set of structurally important locations, while edge-based analysis revealed important corridor chains along the main western migration route. The robustness analysis showed that targeted removal of important nodes damages the network much more strongly than random removal, and the seasonal comparison showed that northbound and southbound migration are not structurally identical. Even with a simple first-pass construction, the graph reveals meaningful structure that is difficult to see directly from raw GPS trajectories. Migration connectivity depends on a relatively small number of important locations and corridors.
+
+\begin{thebibliography}{9}
+
+\bibitem[Blondel et~al.(2008)Blondel, Guillaume, Lambiotte, and Lefebvre]{blondel2008}
+Vincent~D. Blondel, Jean-Loup Guillaume, Renaud Lambiotte, and Etienne Lefebvre.
+Fast unfolding of communities in large networks.
+\textit{Journal of Statistical Mechanics: Theory and Experiment}, 2008(10):P10008, 2008.
+
+\bibitem[Fiedler et~al.(2024)Fiedler, Flack, Sch\"afle, Keeves, Quetting, Eid, Schmid, and Wikelski]{fiedler2024}
+Wolfgang Fiedler, Andrea Flack, Wolfgang Sch\"afle, Brigitta Keeves, Michael Quetting, Babette Eid, Heidi Schmid, and Martin Wikelski.
+Data from: Study ``LifeTrack White Stork SW Germany'' (2013--2023).
+\textit{Movebank Data Repository}, 2024.
+\url{https://doi.org/10.5441/001/1.ck04mn78\_2}
+
+\bibitem[Freeman(1978)]{freeman1978}
+Linton~C. Freeman.
+Centrality in social networks: Conceptual clarification.
+\textit{Social Networks}, 1(3):215--239, 1978.
+
+\bibitem[Jacoby and Freeman(2016)]{jacoby2016}
+David M.~P. Jacoby and Robin Freeman.
+Emerging network-based tools in movement ecology.
+\textit{Trends in Ecology \& Evolution}, 31(4):301--314, 2016.
+
+\bibitem[Minor and Urban(2008)]{minor2008}
+Emily~S. Minor and Dean~L. Urban.
+A graph-theory framework for evaluating landscape connectivity and conservation planning.
+\textit{Conservation Biology}, 22(2):297--307, 2008.
+
+\bibitem[Newman(2010)]{newman2010}
+Mark E.~J. Newman.
+\textit{Networks: An Introduction}.
+Oxford University Press, 2010.
+
+\bibitem[Urban and Keitt(2001)]{urban2001}
+Dean Urban and Timothy Keitt.
+Landscape connectivity: A graph-theoretic perspective.
+\textit{Ecology}, 82(5):1205--1218, 2001.
+
+\end{thebibliography}
+
+\end{document}

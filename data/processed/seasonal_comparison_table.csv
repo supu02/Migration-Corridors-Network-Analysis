@@ -1,0 +1,6 @@
+rank,northbound_hub,southbound_hub,northbound_bottleneck,southbound_bottleneck
+1,lat_34_lon_-6,lat_37_lon_-6,lat_37_lon_-6,lat_41_lon_0
+2,lat_35_lon_-6,lat_34_lon_-6,lat_34_lon_-6,lat_41_lon_1
+3,lat_34_lon_-5,lat_41_lon_0,lat_35_lon_-6,lat_16_lon_-15
+4,lat_39_lon_-5,lat_37_lon_-7,lat_36_lon_-6,lat_16_lon_-14
+5,lat_40_lon_-5,lat_43_lon_3,lat_41_lon_-3,lat_15_lon_-16
