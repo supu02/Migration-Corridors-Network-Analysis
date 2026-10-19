@@ -2,9 +2,9 @@
 
 This repository contains our MLNS final project on white stork migration connectivity. The main idea is to turn GPS trajectories into a directed weighted migration network, then study which locations behave like hubs, which ones act as bottlenecks, which corridor chains are structurally important, how the network reacts to node removal, and how northbound and southbound migration differ.
 
-The project uses the **LifeTrack White Stork GPS dataset** and follows a simple, reproducible pipeline from raw tracking points to network analysis and report figures.
+The project uses the **LifeTrack White Stork GPS dataset**. The repository includes processed trajectory tables and the downstream network-analysis scripts. Reproducing preprocessing from the original GPS records requires the raw tracking CSV, which is not committed here.
 
-## Project overview 🧭
+## Project overview
 
 We model migration as a graph:
 - spatial locations become nodes
@@ -64,14 +64,17 @@ The pipeline is intentionally simple:
 
 ## Key results
 
+![White stork migration network](figures/migration_network_worldmap.png)
+
+
 - Important hubs appear around **(34,-6)**, **(37,-6)**, **(41,0)**, and **(47,8)**.
 - Edge betweenness highlights a narrow corridor chain along the **western migration route** through Spain, Morocco, and western Africa.
-- **PageRank-based removal** damaged the network most strongly in the robustness experiments.
+- **PageRank-based removal** produced the smallest remaining largest weakly connected component at **30% node removal** (37 nodes), compared with **58** for betweenness-targeted removal and **110.05 on average** for random removal across 20 trials. This does not mean PageRank removal was most damaging at every removal fraction.
 - The network is much more fragile under **targeted removal** than under random failures.
 - **Southbound migration** was broader and more spatially dispersed than northbound migration.
 - Northbound and southbound networks share some hubs, but their **bottlenecks differ more strongly**.
 
-## Figures 📊
+## Figures
 
 Main report figures include:
 
@@ -83,9 +86,11 @@ Main report figures include:
 
 Other generated figures are also stored in `figures/`.
 
-## How to run the code ▶️
+## How to run the code
 
-The scripts can be run in this order:
+Run commands from the repository root. The original raw GPS file, `data/raw/LifeTrack White Stork SW Germany_2016-2023-gps.csv`, is **not included**, so the first two exploratory/preprocessing commands require obtaining that source file separately. To reproduce the downstream analysis using the committed processed data, begin at the network-building commands.
+
+The full sequence, once the original raw file is available, is:
 
 ```bash
 python3 scripts/explore_raw_gps_data.py
@@ -93,25 +98,24 @@ python3 scripts/preprocess_tracking_3h.py
 python3 scripts/create_seasonal_subsets.py
 
 python3 scripts/build_first_pass_network_1deg.py \
-  --input data/processed/cleaned_tracking_3h.csv \
-  --suffix ""
-python3 scripts/compute_centrality_1deg.py --suffix ""
+  --input-csv data/processed/cleaned_tracking_3h.csv \
+  --output-suffix ""
+python3 scripts/compute_centrality_1deg.py --output-suffix ""
 python3 scripts/evaluate_robustness_1deg.py
 
 python3 scripts/build_first_pass_network_1deg.py \
-  --input data/processed/cleaned_tracking_3h_northbound.csv \
-  --suffix northbound
-python3 scripts/compute_centrality_1deg.py --suffix northbound
+  --input-csv data/processed/cleaned_tracking_3h_northbound.csv \
+  --output-suffix northbound
+python3 scripts/compute_centrality_1deg.py --output-suffix northbound
 
 python3 scripts/build_first_pass_network_1deg.py \
-  --input data/processed/cleaned_tracking_3h_southbound.csv \
-  --suffix southbound
-python3 scripts/compute_centrality_1deg.py --suffix southbound
+  --input-csv data/processed/cleaned_tracking_3h_southbound.csv \
+  --output-suffix southbound
+python3 scripts/compute_centrality_1deg.py --output-suffix southbound
 
 python3 scripts/plot_migration_network_worldmap.py
 python3 scripts/plot_top_betweenness_nodes_map.py
 python3 scripts/plot_top_edge_betweenness_corridors.py
-python3 scripts/evaluate_robustness_1deg.py
 python3 scripts/create_seasonal_comparison_outputs.py
 ```
 
@@ -142,7 +146,17 @@ The code uses a small set of common Python packages:
 - `networkx`
 - `numpy`
 
+Some mapping scripts may require additional geospatial plotting dependencies; no locked dependency file or clean-environment installation test is provided. The preprocessing script also invokes the system `sort` utility.
+
 Most scripts otherwise rely on the Python standard library (`csv`, `pathlib`, `datetime`, `collections`, `argparse`, `math`, `random`).
+
+## Evaluation and reproducibility notes
+
+The graph is an aggregate, directed network of consecutive transitions between 1-degree geographic bins. Edge weights count observed transitions, rather than independently measured corridor capacity or conservation impact. Centrality scores describe this graph representation and can change with spatial resolution and preprocessing choices.
+
+The robustness study measures the **largest weakly connected component** and the number of weakly connected components after node removal. Targeted removal uses rankings computed on the original graph; it does not recalculate rankings after each removal. Random removal is averaged over 20 trials with a fixed random seed.
+
+The repository contains saved results and code, but this documentation review did not rerun the full pipeline.
 
 ## Future work
 
